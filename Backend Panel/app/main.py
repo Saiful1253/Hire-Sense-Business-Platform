@@ -1,4 +1,11 @@
 from contextlib import asynccontextmanager
+from fastapi import APIRouter, HTTPException
+from app.schemas.auth import RegisterRequest
+from app.services.auth_service import register_user
+from app.schemas.auth import CreateInvitationRequest
+from app.services.auth_service import create_invitation
+from app.schemas.auth import LoginRequest
+from app.services.auth_service import login_user
 
 from fastapi import FastAPI
 
@@ -43,3 +50,23 @@ async def health_check():
         "service": "HireSense Backend",
         "database": "connected",
     }
+
+@app.post("/api/admin/invitations")
+async def invite_recruiter(data: CreateInvitationRequest):
+    try:
+        result = await create_invitation(
+            data=data,
+            organization_id="REPLACE_WITH_ORGANIZATION_ID",
+            invited_by="REPLACE_WITH_SUPER_ADMIN_ID",
+        )
+        return result
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    
+
+@app.post("/api/auth/login")
+async def login(data: LoginRequest):
+    try:
+        return await login_user(data)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))    
