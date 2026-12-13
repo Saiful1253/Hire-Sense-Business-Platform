@@ -6,6 +6,11 @@ from app.schemas.auth import CreateInvitationRequest
 from app.services.auth_service import create_invitation
 from app.schemas.auth import LoginRequest
 from app.services.auth_service import login_user
+from app.schemas.organization import CreateOrganizationRequest
+from app.services.organization_service import create_organization
+from app.core.dependencies import require_role
+from app.models.user import User
+from fastapi import Depends
 
 from fastapi import FastAPI
 
@@ -70,3 +75,17 @@ async def login(data: LoginRequest):
         return await login_user(data)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))    
+
+
+@app.post("/api/admin/organizations")
+async def create_organization_endpoint(
+    data: CreateOrganizationRequest,
+    current_user: User = Depends(require_role("super_admin")),
+):
+    try:
+        return await create_organization(
+            data=data,
+            owner_user_id=str(current_user.id),
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
